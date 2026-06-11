@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Genética Médica — VA2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#F7F6F2;--card:#fff;--border:#E2DFD8;--text:#1C1B18;--muted:#6B6860;--hint:#A09E98;
+  --mut-bg:#EEF2FF;--mut:#1E4ED8;--mut-b:#C7D2FE;
+  --eim-bg:#FEF3C7;--eim:#B45309;--eim-b:#FDE68A;
+  --bio-bg:#ECFDF5;--bio:#065F46;--bio-b:#A7F3D0;
+  --far-bg:#F5F3FF;--far:#6B21A8;--far-b:#DDD6FE;
+  --onc-bg:#FFF1F2;--onc:#9F1239;--onc-b:#FECDD3;
+  --diag-bg:#F9FAFB;--diag:#374151;--diag-b:#E5E7EB;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.6}
+
+header{background:#1C1B18;color:#fff;padding:1.5rem 1rem 1.25rem}
+header small{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#888;display:block;margin-bottom:.4rem}
+header h1{font-size:1.6rem;font-weight:700;line-height:1.15;margin-bottom:.3rem}
+header p{font-size:12px;color:#aaa}
+
+nav{background:#fff;border-bottom:1px solid var(--border);display:flex;position:sticky;top:0;z-index:100}
+nav button{flex:1;padding:.9rem .25rem;font-size:13px;font-weight:500;border:none;background:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;min-height:48px}
+nav button.active{color:var(--text);border-bottom-color:var(--text)}
+
+main{padding:1rem;max-width:640px;margin:0 auto}
+.section{display:none}.section.active{display:block}
+
+/* RESUMO */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:.75rem;overflow:hidden}
+.card-head{padding:1rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;cursor:pointer;min-height:56px}
+.card-head-left{display:flex;align-items:center;gap:.6rem;flex:1;min-width:0}
+.tnum{font-size:10px;font-weight:700;color:var(--hint);flex-shrink:0}
+.ttitle{font-size:14px;font-weight:600;line-height:1.3}
+.tag{font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.tag-mut{background:var(--mut-bg);color:var(--mut);border:1px solid var(--mut-b)}
+.tag-eim{background:var(--eim-bg);color:var(--eim);border:1px solid var(--eim-b)}
+.tag-bio{background:var(--bio-bg);color:var(--bio);border:1px solid var(--bio-b)}
+.tag-far{background:var(--far-bg);color:var(--far);border:1px solid var(--far-b)}
+.tag-onc{background:var(--onc-bg);color:var(--onc);border:1px solid var(--onc-b)}
+.tag-diag{background:var(--diag-bg);color:var(--diag);border:1px solid var(--diag-b)}
+.chev{font-size:20px;color:var(--hint);transition:transform .2s;flex-shrink:0;line-height:1}
+.chev.open{transform:rotate(180deg)}
+.card-body{padding:0 1rem;max-height:0;overflow:hidden;transition:max-height .3s ease,padding .2s}
+.card-body.open{max-height:800px;padding-bottom:1rem}
+.card-body p{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:.75rem}
+.keys{list-style:none;background:var(--bg);border-radius:8px;padding:.75rem}
+.keys li{font-size:13px;color:var(--muted);padding:.2rem 0 .2rem 1.1rem;position:relative;line-height:1.5}
+.keys li::before{content:"→";position:absolute;left:0;color:var(--hint);font-size:11px;top:.3rem}
+
+/* MAPA */
+.map-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem}
+.map-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem}
+.leg{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* QUIZ */
+.qmeta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:.6rem}
+.pbar{height:4px;background:var(--border);border-radius:2px;margin-bottom:1.25rem;overflow:hidden}
+.pfill{height:100%;background:var(--text);border-radius:2px;transition:width .4s}
+.qcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.qtext{font-size:15px;font-weight:600;line-height:1.5;margin-bottom:1.1rem}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:.85rem 1rem;border:1.5px solid var(--border);border-radius:10px;margin-bottom:.6rem;cursor:pointer;font-size:14px;color:var(--muted);line-height:1.5;transition:all .15s;min-height:48px;-webkit-user-select:none;user-select:none}
+.opt:active:not(.disabled){background:#f0f0f0}
+.opt.selected{border-color:#1C1B18;color:var(--text);background:#F7F6F2}
+.opt.correct{border-color:#059669;background:#ECFDF5;color:#065F46}
+.opt.wrong{border-color:#E11D48;background:#FFF1F2;color:#9F1239}
+.opt.disabled{cursor:default}
+.oletter{font-weight:700;min-width:18px;font-size:13px;flex-shrink:0;padding-top:1px}
+.feedback{display:none;margin-top:1rem;padding:.85rem 1rem;border-radius:8px;font-size:13px;line-height:1.6}
+.feedback.show{display:block}
+.feedback.acertou{background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0}
+.feedback.errou{background:#FFF1F2;color:#9F1239;border:1px solid #FECDD3}
+.feedback strong{display:block;margin-bottom:.25rem;font-size:14px}
+.qnav{display:flex;gap:.6rem;margin-top:1.1rem}
+.btn{flex:1;padding:.85rem;font-size:14px;font-weight:600;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;background:var(--card);color:var(--text);transition:all .15s;min-height:48px}
+.btn:active{opacity:.7;transform:scale(.98)}
+.btn:disabled{opacity:.3;cursor:default}
+.btn-ok{background:#1C1B18;color:#fff;border-color:#1C1B18}
+.result{text-align:center;padding:2rem .5rem}
+.rscore{font-size:56px;font-weight:700;line-height:1}
+.rpct{font-size:14px;color:var(--muted);margin-top:.25rem}
+.rmsg{font-size:14px;margin-top:1.25rem;padding:1rem;background:var(--bg);border-radius:10px;line-height:1.6;text-align:left}
+</style>
+</head>
+<body>
+
+<header>
+  <small>UniFTC · Farmácia / Biomedicina</small>
+  <h1>Genética Médica<br>e Humana</h1>
+  <p>Material de estudo — VA2 · Prof. Me. Hermes Cerqueira</p>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('resumo',this)">📖 Resumo</button>
+  <button onclick="showTab('mapa',this)">🧠 Mapa</button>
+  <button onclick="showTab('quiz',this)">✅ Quiz</button>
+</nav>
+
+<main>
+
+<div id="resumo" class="section active">
+  <div id="temas"></div>
+</div>
+
+<div id="mapa" class="section">
+  <div class="map-legend">
+    <span class="leg"><span class="leg-dot" style="background:#1E4ED8"></span>Mutações</span>
+    <span class="leg"><span class="leg-dot" style="background:#B45309"></span>EIM</span>
+    <span class="leg"><span class="leg-dot" style="background:#065F46"></span>Biotecnologia</span>
+    <span class="leg"><span class="leg-dot" style="background:#6B21A8"></span>Farmacogenética</span>
+    <span class="leg"><span class="leg-dot" style="background:#9F1239"></span>Oncogenética</span>
+    <span class="leg"><span class="leg-dot" style="background:#374151"></span>Diagnóstico</span>
+  </div>
+  <div class="map-scroll">
+    <svg width="660" height="560" viewBox="0 0 660 560" style="display:block">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <rect x="236" y="234" width="188" height="56" rx="12" fill="#1C1B18"/>
+      <text x="330" y="256" text-anchor="middle" font-size="13" font-weight="600" fill="#fff" font-family="-apple-system,sans-serif">Genética Médica</text>
+      <text x="330" y="275" text-anchor="middle" font-size="11" fill="#aaa" font-family="-apple-system,sans-serif">e Humana — VA2</text>
+
+      <line x1="238" y1="248" x2="150" y2="96" stroke="#1E4ED8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="18" y="64" width="152" height="48" rx="8" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+      <text x="94" y="84" text-anchor="middle" font-size="11" font-weight="600" fill="#1E4ED8" font-family="-apple-system,sans-serif">T1 · Mutações</text>
+      <text x="94" y="100" text-anchor="middle" font-size="10" fill="#3B82F6" font-family="-apple-system,sans-serif">Gênica vs Cromossômica</text>
+
+      <line x1="238" y1="254" x2="124" y2="196" stroke="#1E4ED8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="18" y="172" width="136" height="48" rx="8" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+      <text x="86" y="192" text-anchor="middle" font-size="11" font-weight="600" fill="#1E4ED8" font-family="-apple-system,sans-serif">T2 · Variabilidade</text>
+      <text x="86" y="208" text-anchor="middle" font-size="10" fill="#3B82F6" font-family="-apple-system,sans-serif">Fibrose Cística / CFTR</text>
+
+      <line x1="244" y1="282" x2="118" y2="320" stroke="#B45309" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="18" y="298" width="130" height="48" rx="8" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1"/>
+      <text x="83" y="318" text-anchor="middle" font-size="11" font-weight="600" fill="#B45309" font-family="-apple-system,sans-serif">T3 · EIM</text>
+      <text x="83" y="334" text-anchor="middle" font-size="10" fill="#D97706" font-family="-apple-system,sans-serif">Erros inatos metab.</text>
+
+      <line x1="240" y1="288" x2="114" y2="428" stroke="#B45309" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="18" y="406" width="136" height="48" rx="8" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1"/>
+      <text x="86" y="426" text-anchor="middle" font-size="11" font-weight="600" fill="#B45309" font-family="-apple-system,sans-serif">T4 · PKU / Terapia</text>
+      <text x="86" y="442" text-anchor="middle" font-size="10" fill="#D97706" font-family="-apple-system,sans-serif">Dieta + BH4 + enzima</text>
+
+      <line x1="328" y1="234" x2="294" y2="86" stroke="#065F46" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="210" y="54" width="154" height="48" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+      <text x="287" y="74" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46" font-family="-apple-system,sans-serif">T5 · OGMs</text>
+      <text x="287" y="90" text-anchor="middle" font-size="10" fill="#059669" font-family="-apple-system,sans-serif">DNA recomb. / CRISPR</text>
+
+      <line x1="332" y1="234" x2="420" y2="86" stroke="#6B21A8" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="386" y="54" width="158" height="48" rx="8" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+      <text x="465" y="74" text-anchor="middle" font-size="11" font-weight="600" fill="#6B21A8" font-family="-apple-system,sans-serif">T6 · Farmacogenética</text>
+      <text x="465" y="90" text-anchor="middle" font-size="10" fill="#7C3AED" font-family="-apple-system,sans-serif">CYP2C19 / clopidogrel</text>
+
+      <line x1="422" y1="252" x2="520" y2="192" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="494" y="170" width="152" height="48" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+      <text x="570" y="190" text-anchor="middle" font-size="11" font-weight="600" fill="#374151" font-family="-apple-system,sans-serif">T7 · Forense</text>
+      <text x="570" y="206" text-anchor="middle" font-size="10" fill="#6B7280" font-family="-apple-system,sans-serif">STR / eletroforese</text>
+
+      <line x1="422" y1="270" x2="520" y2="314" stroke="#065F46" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="494" y="292" width="152" height="48" rx="8" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+      <text x="570" y="312" text-anchor="middle" font-size="11" font-weight="600" fill="#065F46" font-family="-apple-system,sans-serif">T8 · Clonagem</text>
+      <text x="570" y="328" text-anchor="middle" font-size="10" fill="#059669" font-family="-apple-system,sans-serif">Vantagens + riscos</text>
+
+      <line x1="380" y1="288" x2="452" y2="414" stroke="#9F1239" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="408" y="400" width="152" height="48" rx="8" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1"/>
+      <text x="484" y="420" text-anchor="middle" font-size="11" font-weight="600" fill="#9F1239" font-family="-apple-system,sans-serif">T9 · Oncogenética</text>
+      <text x="484" y="436" text-anchor="middle" font-size="10" fill="#E11D48" font-family="-apple-system,sans-serif">Proto-onc. / supressor</text>
+
+      <line x1="330" y1="290" x2="330" y2="466" stroke="#374151" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="244" y="472" width="172" height="48" rx="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+      <text x="330" y="492" text-anchor="middle" font-size="11" font-weight="600" fill="#374151" font-family="-apple-system,sans-serif">T10 · Amniocentese</text>
+      <text x="330" y="508" text-anchor="middle" font-size="10" fill="#6B7280" font-family="-apple-system,sans-serif">Diagnóstico pré-natal</text>
+    </svg>
+  </div>
+  <p style="font-size:11px;color:var(--hint);margin-top:.5rem;text-align:center">← deslize para ver o mapa completo →</p>
+</div>
+
+<div id="quiz" class="section">
+  <div class="qmeta">
+    <span id="qcount">Questão 1 de 10</span>
+    <span id="qscore">Acertos: 0</span>
+  </div>
+  <div class="pbar"><div class="pfill" id="pfill" style="width:10%"></div></div>
+  <div class="qcard" id="qcard"></div>
+  <div class="qnav">
+    <button class="btn" id="bconf" onclick="confirm_()">Confirmar</button>
+    <button class="btn btn-ok" id="bnext" onclick="next_()" disabled>Próxima →</button>
+  </div>
+</div>
+
+</main>
+
+<script>
+const temas=[
+  {n:"T1",t:"Mutações Gênicas x Cromossômicas",tag:"tag-mut",lb:"Mutações",
+   b:`<b>Mutação gênica</b> afeta a sequência de nucleotídeos de um único gene. Pode ser substituição (missense, nonsense, silenciosa), inserção ou deleção. Quando a deleção não é múltipla de 3 nucleotídeos, ocorre <b>frameshift</b>, alterando todo o frame de leitura.<br><br><b>Exemplo — DMD:</b> deleções no gene <i>DMD</i> (Xp21) causam frameshift, impedindo a síntese de distrofina funcional. Herança recessiva ligada ao X.<br><br><b>Mutação cromossômica</b> envolve segmentos inteiros: deleção, duplicação, inversão e translocação.`,
+   k:["Frameshift = inserção/deleção não múltipla de 3","DMD → Xp21 → ausência de distrofina","Cromossômica = visível ao microscópio"]},
+  {n:"T2",t:"Fibrose Cística e Variabilidade Genética",tag:"tag-mut",lb:"Mutações",
+   b:`<b>FC</b> é autossômica recessiva causada por mutações no gene <i>CFTR</i> (7q31.2). A mutação <b>F508del</b> deleta a Phe-508, impedindo o dobramento correto da proteína — ela fica retida no retículo endoplasmático e degradada pelo proteassoma.<br><br>Sem CFTR funcional, o muco espessa e obstrui pulmões e pâncreas.`,
+   k:["CFTR = canal de cloreto regulado por AMPc","F508del = mutação mais comum","Proteína mal dobrada → retida no RE → degradada"]},
+  {n:"T3",t:"Erros Inatos do Metabolismo (EIM)",tag:"tag-eim",lb:"EIM",
+   b:`EIM são doenças genéticas por mutações em genes que codificam <b>enzimas</b>. O bloqueio enzimático causa acúmulo do substrato (tóxico) e deficiência do produto final.<br><br><b>Tríade neonatal suspeita:</b> vômitos + letargia + hipoglicemia severa.<br><br>Triagem pelo <b>Teste do Pezinho</b>.`,
+   k:["Substrato acumula, produto escasseia","Herança geralmente autossômica recessiva","Exemplos: PKU, Galactosemia, MSUD, Gaucher"]},
+  {n:"T4",t:"PKU — Terapêutica e Manejo",tag:"tag-eim",lb:"EIM",
+   b:`<b>PKU</b>: deficiência da fenilalanina hidroxilase (PAH). Acúmulo de Phe causa dano neurológico.<br><br><b>Tratamento:</b><br>• Dieta restrita em fenilalanina<br>• Suplementação de tirosina<br>• BH4 (sapropterina) — estabiliza PAH residual<br>• Pegilodecanoase — enzima recombinante SC<br>• Monitoramento dos níveis de Phe`,
+   k:["PAH = fenilalanina hidroxilase","BH4 funciona em ~20-30% dos pacientes","Dieta é a base do tratamento"]},
+  {n:"T5",t:"Biotecnologia e OGMs",tag:"tag-bio",lb:"Biotecnologia",
+   b:`<b>DNA recombinante:</b> gene inserido em vetor e introduzido no hospedeiro.<br><br><b>Mecanismos:</b><br>• Biobalística (gene gun)<br>• <i>Agrobacterium tumefaciens</i> — Ti-plasmídeo<br>• Eletroporação<br>• CRISPR-Cas9 — gRNA guia a nuclease<br><br><b>Transgênico</b> = outra espécie | <b>Cisgênico</b> = mesma espécie`,
+   k:["CRISPR: gRNA + Cas9 = corte preciso","Agrobacterium: método padrão em dicotiledôneas","Transgênico ≠ cisgênico"]},
+  {n:"T6",t:"Farmacogenética — CYP2C19",tag:"tag-far",lb:"Farmacogenética",
+   b:`O clopidogrel é ativado pela <b>CYP2C19</b>:<br><br>• <b>*2/*3 (lento):</b> pouca ativação → risco de trombose<br>• <b>Normal:</b> resposta esperada<br>• <b>*17 (ultrarrápido):</b> excesso de metabólito → risco de sangramento<br><br><b>Conduta para *17:</b> reduzir dose ou trocar por ticagrelor/prasugrel.`,
+   k:["*17 = ultrarrápido = risco de sangramento","*2/*3 = lento = risco de trombose","Alternativas: ticagrelor, prasugrel"]},
+  {n:"T7",t:"Genética Forense e Eletroforese",tag:"tag-diag",lb:"Diagnóstico",
+   b:`<b>Eletroforese em gel:</b> fragmentos menores migram mais rápido ao polo positivo.<br><br>Em forense usa-se análise de <b>STRs</b> — loci altamente polimórficos. Para confirmar autoria, o perfil deve ser <b>idêntico em todos os loci</b>. Um único locus discordante exclui o suspeito.`,
+   k:["Menor fragmento = migra mais rápido","STRs: loci polimórficos únicos","1 locus discordante = exclusão imediata"]},
+  {n:"T8",t:"Clonagem e Melhoramento Genético",tag:"tag-bio",lb:"Biotecnologia",
+   b:`<b>Vantagens:</b> reprodução fiel de fenótipos de alto interesse, uniformidade e previsibilidade.<br><br><b>Riscos ecológicos:</b> redução da diversidade genética — populações uniformes são vulneráveis a novos patógenos (ex.: banana Gros Michel destruída pela Panama disease).`,
+   k:["Uniformidade genética = vulnerabilidade coletiva","Perda de alelos raros é irreversível","Diversidade genética = resiliência ecológica"]},
+  {n:"T9",t:"Oncogenética e Mutagênese Ambiental",tag:"tag-onc",lb:"Oncogenética",
+   b:`<b>Proto-oncogenes:</b> genes normais que promovem crescimento. Mutação gain-of-function → oncogene (ex.: RAS, MYC).<br><br><b>Genes supressores:</b> freiam o ciclo celular. Mutação loss-of-function → perda do freio. Modelo dos 2 hits de Knudson (ex.: TP53, RB1).<br><br>Tabaco → benzopireno → mutações em TP53/KRAS.`,
+   k:["Gain-of-function = oncogene","Loss-of-function = perda do freio tumoral","Tabaco → benzopireno → mutações em TP53/KRAS"]},
+  {n:"T10",t:"Amniocentese — Diagnóstico Pré-Natal",tag:"tag-diag",lb:"Diagnóstico",
+   b:`Indicada em gestantes >35 anos. Realizada entre a <b>15ª e 18ª semana</b>.<br><br><b>Procedimento:</b> guia ultrassonográfico + agulha fina (20-22G) + aspiração de 15-20 mL → células fetais → cariótipo GTG ou FISH/QF-PCR (resultado em 24-48h).<br><br>Risco de perda fetal: ~0,5-1%.`,
+   k:["15ª–18ª semana gestacional","QF-PCR/FISH = resultado em 24-48h","Risco de perda fetal ~0,5-1%"]}
+];
+
+const qs=[
+  {q:"Na Distrofia Muscular de Duchenne, qual é o impacto da mutação no gene DMD?",
+   o:["a) Ativa constitutivamente a distrofina","b) Causa frameshift impedindo síntese de distrofina funcional","c) Duplica o cromossomo X","d) Silencia o gene sem alterar a proteína"],
+   a:1,e:"✅ Correto! Deleções no gene DMD (Xp21) causam frameshift, impedindo a produção de distrofina — proteína essencial à integridade muscular.",
+   er:"❌ Incorreto. A resposta certa é B: deleções no DMD causam frameshift, impedindo a síntese de distrofina funcional (Xp21)."},
+  {q:"A mutação F508del na Fibrose Cística causa principalmente:",
+   o:["a) Ganho de função do canal CFTR","b) Aumento da secreção de cloreto","c) Mau dobramento do CFTR e degradação pelo proteassoma","d) Translocação do gene CFTR"],
+   a:2,e:"✅ Correto! A deleção da Phe-508 impede o dobramento correto. A proteína é retida no RE e degradada antes de chegar à membrana.",
+   er:"❌ Incorreto. A resposta certa é C: F508del impede o dobramento correto do CFTR, que é retido no retículo endoplasmático e degradado."},
+  {q:"Qual tríade clínica neonatal levanta suspeita de Erro Inato do Metabolismo?",
+   o:["a) Febre, rash cutâneo e icterícia","b) Vômitos, letargia e hipoglicemia severa","c) Convulsão, hipertensão e bradicardia","d) Poliúria, polidipsia e perda de peso"],
+   a:1,e:"✅ Correto! Vômitos + letargia + hipoglicemia é a tríade clássica de EIM em neonatos, causada pelo acúmulo de metabólitos tóxicos.",
+   er:"❌ Incorreto. A resposta certa é B: vômitos, letargia e hipoglicemia severa formam a tríade de alerta para EIM em recém-nascidos."},
+  {q:"O cofator BH4 (sapropterina) na PKU atua:",
+   o:["a) Substituindo completamente a dieta restrita","b) Inibindo a absorção intestinal de fenilalanina","c) Estabilizando a PAH residual em pacientes responsivos","d) Aumentando a excreção renal de Phe"],
+   a:2,e:"✅ Correto! A sapropterina estabiliza a PAH com atividade residual em ~20-30% dos pacientes, reduzindo os níveis de fenilalanina.",
+   er:"❌ Incorreto. A resposta certa é C: o BH4 é cofator natural da PAH e estabiliza a enzima com atividade residual (não substitui a dieta)."},
+  {q:"Qual mecanismo de inserção gênica é padrão em plantas dicotiledôneas?",
+   o:["a) Eletroporação","b) Biobalística (gene gun)","c) Retrovírus","d) Agrobacterium tumefaciens via Ti-plasmídeo"],
+   a:3,e:"✅ Correto! A Agrobacterium transfere o T-DNA do Ti-plasmídeo para o genoma da planta, sendo o método mais eficiente em dicotiledôneas.",
+   er:"❌ Incorreto. A resposta certa é D: Agrobacterium tumefaciens via Ti-plasmídeo é o método padrão em dicotiledôneas."},
+  {q:"Paciente CYP2C19*17 em uso de clopidogrel tem risco aumentado de:",
+   o:["a) Trombose por ativação insuficiente","b) Sangramento por excesso de metabólito ativo","c) Hepatotoxicidade por acúmulo do pró-fármaco","d) Reação alérgica imediata"],
+   a:1,e:"✅ Correto! O alelo *17 confere metabolismo ultrarrápido, gerando excesso de metabólito ativo e aumentando o risco de sangramento.",
+   er:"❌ Incorreto. A resposta certa é B: *17 = ultrarrápido = excesso de metabólito ativo = risco de sangramento (não de trombose)."},
+  {q:"Em genética forense, a exclusão de um suspeito ocorre quando:",
+   o:["a) O perfil STR concorda em 50% dos loci","b) O DNA não amplifica por PCR","c) Qualquer locus apresenta alelos discordantes","d) A amostra tem mais de 5 anos"],
+   a:2,e:"✅ Correto! Para inclusão o perfil deve ser idêntico em TODOS os loci. Um único locus discordante exclui o suspeito com certeza.",
+   er:"❌ Incorreto. A resposta certa é C: basta um único locus discordante para excluir o suspeito — o perfil deve ser idêntico em todos."},
+  {q:"Principal risco ecológico da clonagem em larga escala:",
+   o:["a) Alto custo de produção","b) Redução da diversidade genética, tornando a população vulnerável","c) Impossibilidade de exportação","d) Baixa produtividade"],
+   a:1,e:"✅ Correto! Populações geneticamente uniformes não possuem variação alélica para resistir a novos estresses (ex.: banana Gros Michel).",
+   er:"❌ Incorreto. A resposta certa é B: a uniformidade genética torna populações clonadas vulneráveis a patógenos — sem diversidade, sem resiliência."},
+  {q:"Como o tabagismo contribui para o câncer de pulmão?",
+   o:["a) Ativa genes supressores via metilação","b) Carcinógenos causam mutações em TP53/KRAS; ROS amplificam o dano","c) Inibe apoptose por bloqueio de caspases","d) Duplica proto-oncogenes por recombinação"],
+   a:1,e:"✅ Correto! Benzopireno do tabaco forma adutos no DNA, causando mutações em TP53 e KRAS. A inflamação crônica gera ROS que amplificam as lesões.",
+   er:"❌ Incorreto. A resposta certa é B: carcinógenos do tabaco (benzopireno) causam mutações em TP53 e KRAS, enquanto ROS amplificam o dano."},
+  {q:"A amniocentese é tipicamente realizada entre:",
+   o:["a) 8ª e 10ª semanas","b) 11ª e 14ª semanas","c) 15ª e 18ª semanas","d) 24ª e 28ª semanas"],
+   a:2,e:"✅ Correto! Entre a 15ª e 18ª semana há líquido amniótico suficiente e células fetais viáveis para cultura e cariótipo.",
+   er:"❌ Incorreto. A resposta certa é C: a amniocentese é realizada entre a 15ª e 18ª semana gestacional."}
+];
+
+let cur=0,sc=0,done=false,sel=null;
+
+function showTab(id,btn){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function renderTemas(){
+  document.getElementById('temas').innerHTML=temas.map((t,i)=>`
+    <div class="card">
+      <div class="card-head" onclick="tog(${i})">
+        <div class="card-head-left">
+          <span class="tnum">${t.n}</span>
+          <span class="ttitle">${t.t}</span>
+        </div>
+        <span class="tag ${t.tag}">${t.lb}</span>
+        <span class="chev" id="cv${i}">⌄</span>
+      </div>
+      <div class="card-body" id="cb${i}">
+        <p>${t.b}</p>
+        <ul class="keys">${t.k.map(k=>`<li>${k}</li>`).join('')}</ul>
+      </div>
+    </div>`).join('');
+}
+
+function tog(i){
+  document.getElementById('cb'+i).classList.toggle('open');
+  document.getElementById('cv'+i).classList.toggle('open');
+}
+
+function renderQ(){
+  if(cur>=qs.length){showResult();return}
+  const q=qs[cur];
+  done=false;sel=null;
+  document.getElementById('qcount').textContent=`Questão ${cur+1} de ${qs.length}`;
+  document.getElementById('qscore').textContent=`Acertos: ${sc}`;
+  document.getElementById('pfill').style.width=((cur+1)/qs.length*100)+'%';
+  document.getElementById('bconf').disabled=true;
+  document.getElementById('bnext').disabled=true;
+  document.getElementById('qcard').innerHTML=`
+    <div class="qtext">${q.q}</div>
+    ${q.o.map((o,i)=>`<div class="opt" id="o${i}" onclick="pick(${i})">${o}</div>`).join('')}
+    <div class="feedback" id="fb"></div>`;
+}
+
+function pick(i){
+  if(done)return;
+  document.querySelectorAll('.opt').forEach(o=>o.classList.remove('selected'));
+  document.getElementById('o'+i).classList.add('selected');
+  sel=i;
+  document.getElementById('bconf').disabled=false;
+}
+
+function confirm_(){
+  if(sel===null||done)return;
+  done=true;
+  const q=qs[cur];
+  const fb=document.getElementById('fb');
+  document.querySelectorAll('.opt').forEach((o,i)=>{
+    o.classList.add('disabled');
+    if(i===q.a)o.classList.add('correct');
+    else if(i===sel)o.classList.add('wrong');
+  });
+  const acertou=sel===q.a;
+  if(acertou)sc++;
+  fb.className='feedback show '+(acertou?'acertou':'errou');
+  fb.innerHTML='<strong>'+(acertou?'Acertou!':'Errou!')+'</strong>'+(acertou?q.e:q.er);
+  document.getElementById('bconf').disabled=true;
+  document.getElementById('bnext').disabled=false;
+  document.getElementById('qscore').textContent=`Acertos: ${sc}`;
+}
+
+function next_(){
+  cur++;
+  renderQ();
+}
+
+function showResult(){
+  const pct=Math.round(sc/qs.length*100);
+  const msg=pct>=80?'Excelente! Você está bem preparado para a VA2.':pct>=60?'Bom resultado! Revise os temas em que errou antes da prova.':'Volte ao resumo e reforce os tópicos com mais dificuldade.';
+  document.getElementById('qcard').innerHTML=`
+    <div class="result">
+      <div class="rscore">${sc}/${qs.length}</div>
+      <div class="rpct">${pct}% de acertos</div>
+      <div class="rmsg">${msg}</div>
+    </div>`;
+  document.getElementById('bconf').style.display='none';
+  document.getElementById('bnext').textContent='Refazer quiz';
+  document.getElementById('bnext').disabled=false;
+  document.getElementById('bnext').onclick=()=>{
+    cur=0;sc=0;
+    document.getElementById('bconf').style.display='';
+    document.getElementById('bnext').textContent='Próxima →';
+    document.getElementById('bnext').onclick=next_;
+    renderQ();
+  };
+}
+
+renderTemas();
+renderQ();
+</script>
+</body>
+</html>
